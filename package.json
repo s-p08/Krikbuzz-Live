@@ -1,0 +1,16 @@
+{
+  "name": "krikbuzz-live",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Krikbuzz Live — Real-time cricket match centre with AI",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "start:server": "npm --prefix server start",
+    "build": "npm --prefix client run build",
+    "build:client": "npm --prefix client run build",
+    "test": "npm --prefix server test",
+    "verify:deployed": "node server/scripts/verify-deployed.mjs"
+  }
+}
