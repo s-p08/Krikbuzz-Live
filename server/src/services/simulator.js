@@ -95,21 +95,29 @@ export class MatchSimulator {
     this.timer = setTimeout(async () => {
       const startedAt = Date.now();
       try {
-        await this.tick();
+        await Promise.race([
+          this.tick(),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('Simulator tick timed out after 10000ms')), 10_000)
+          ),
+        ]);
       } catch (err) {
         this.logger.error(
           `[simulator] Failed to generate ball for "${this.matchId}":`,
           err.message
         );
+        // Reconcile state from DB on duplicate seq or transient DB error
+        try {
+          await this.init();
+        } catch {
+          // Will retry on next scheduled tick
+        }
+      } finally {
+        const elapsed = Date.now() - startedAt;
+        const nextDelay = Math.max(100, this.intervalMs - elapsed);
+        this.scheduleNext(nextDelay);
       }
-      const elapsed = Date.now() - startedAt;
-      const nextDelay = Math.max(100, this.intervalMs - elapsed);
-      this.scheduleNext(nextDelay);
     }, delayMs);
-
-    if (typeof this.timer.unref === 'function') {
-      this.timer.unref();
-    }
   }
 
   async start() {

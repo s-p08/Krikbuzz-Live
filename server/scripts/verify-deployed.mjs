@@ -17,8 +17,6 @@ if (!backendUrl) {
   process.exit(1);
 }
 
-const wsUrl = `${backendUrl.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:')}/ws/match?id=demo&since=0`;
-
 console.log(`1. Checking health: ${backendUrl}/api/health`);
 const healthRes = await fetch(`${backendUrl}/api/health`);
 assert.equal(healthRes.status, 200);
@@ -32,14 +30,15 @@ const demo = matchesData.matches.find((m) => m.id === 'demo');
 assert.ok(demo, 'demo match must exist on deployed backend');
 console.log(`   Demo match live: ${demo.battingTeam} ${demo.runs}/${demo.wickets} (${demo.overs}), lastSeq=${demo.lastSeq}`);
 
-console.log(`3. Checking WSS live stream (waiting up to 7s for live ball): ${wsUrl}`);
+const wsUrl = `${backendUrl.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:')}/ws/match?id=demo&since=${demo.lastSeq}`;
+console.log(`3. Checking WSS live stream (waiting up to 10s for new live balls > #${demo.lastSeq}): ${wsUrl}`);
 const balls = [];
 await new Promise((resolve, reject) => {
   const ws = new WebSocket(wsUrl);
   const timer = setTimeout(() => {
     ws.close();
-    reject(new Error(`Timed out waiting for live ball (received ${balls.length})`));
-  }, 7000);
+    reject(new Error(`Timed out waiting for new live balls after #${demo.lastSeq} (received ${balls.length})`));
+  }, 10000);
 
   ws.on('error', (err) => {
     clearTimeout(timer);

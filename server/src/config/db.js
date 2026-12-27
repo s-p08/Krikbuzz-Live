@@ -33,6 +33,9 @@ export const connectDB = async () => {
   try {
     await mongoose.connect(env.mongoUri, {
       serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 10000,
+      socketTimeoutMS: 10000,
+      heartbeatFrequencyMS: 10000,
     });
     return true;
   } catch (err) {
